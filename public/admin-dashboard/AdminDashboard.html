@@ -109,6 +109,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="/assets/js/tgi-public-campaigns.js" defer></script>
   <script src="/assets/js/tgi-admin-control-center.js" defer></script>
   <script src="/assets/js/tgi-recruitment-hero-media.js" defer></script>
+  <script src="/assets/js/tgi-realtime.js" defer></script>
+  <script src="/assets/js/tgi-support-widget.js" defer></script>
+  <script src="/assets/js/tgi-admin-file-manager.js" defer></script>
+  <script src="/assets/js/tgi-admin-crud-manager.js" defer></script>
+  <script src="/assets/js/tgi-admin-courses-io.js" defer></script>
+  <script src="/assets/js/tgi-admin-menu-badges.js" defer></script>
+  <script src="/assets/js/tgi-admin-users-crud.js" defer></script>
+  <script src="/assets/js/tgi-admin-course-catalog.js" defer></script>
+  <script src="/assets/js/tgi-admin-coupons.js" defer></script>
+  <script src="/assets/js/tgi-admin-offers-policies.js" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
 
@@ -1704,7 +1714,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
   <script>
-    function activateAdminTab(target) {
+    function activateAdminTab(target, skipExternalLoader) {
       document.querySelectorAll(".admin-nav").forEach(b => {
         const active = b.getAttribute("data-admin-tab") === target;
         b.classList.toggle("bg-light-secondary", active);
@@ -1716,13 +1726,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         p.classList.add("hidden");
         p.classList.remove("flex");
       });
-      const panel = document.getElementById("admin-panel-" + target);
-      if (panel) {
-        panel.classList.remove("hidden");
-        panel.classList.add("flex");
+      const fallbackCard = document.getElementById("admin-panel-missing-fallback");
+      if (fallbackCard) {
+        fallbackCard.classList.add("hidden");
+        fallbackCard.classList.remove("flex");
       }
       const titles = {
         dashboard: "Dashboard",
+        master_crud: "All Records & Registrations (CRUD)",
         hero_cms: "Hero Slider & Banners",
         customize: "Appearance & Top Bar",
         sitekit: "Google Site Kit & AdSense",
@@ -1754,6 +1765,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         exports: "Export Records (XLS/CSV/TXT)",
         email_otp: "Email SMTP Settings",
         mobile_api: "Mobile API & Devices",
+        app_qr_manager: "Mobile App QR & APK",
+        file_manager: "Website File Manager",
         dash_config: "Role Dashboards",
         referrals: "Master Credits & Promo Codes",
         backups_center: "Backup & Restore",
@@ -1761,8 +1774,45 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         rbac_security: "Admin RBAC & Security",
         profile: "Admin Profile & Security"
       };
+      const panel = document.getElementById("admin-panel-" + target);
+      if (panel) {
+        panel.classList.remove("hidden");
+        panel.classList.add("flex");
+      } else if (window.TGIAdminControl && typeof window.TGIAdminControl.showMissingPanelFallback === "function") {
+        window.TGIAdminControl.showMissingPanelFallback(target, titles[target]);
+      } else {
+        const main = document.querySelector("main");
+        if (main) {
+          let fb = document.getElementById("admin-panel-missing-fallback");
+          if (!fb) {
+            fb = document.createElement("section");
+            fb.id = "admin-panel-missing-fallback";
+            fb.className = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-3";
+            const h = document.createElement("h2");
+            h.id = "admin-panel-missing-title";
+            h.className = "font-title text-title-lg text-light-on-surface";
+            const p = document.createElement("p");
+            p.className = "text-body-md text-light-on-surface-variant";
+            p.textContent = "This admin section is still loading or its script could not be reached. Please reload the page to retry.";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "self-start px-4 py-2 rounded bg-light-primary text-white font-label text-label-sm";
+            btn.textContent = "Reload Dashboard";
+            btn.addEventListener("click", () => window.location.reload());
+            fb.append(h, p, btn);
+            main.appendChild(fb);
+          }
+          const h = document.getElementById("admin-panel-missing-title");
+          if (h) h.textContent = titles[target] || String(target || "Admin Section");
+          fb.classList.remove("hidden");
+          fb.classList.add("flex");
+        }
+      }
       const heading = document.querySelector('[data-i18n="adminHeading"]');
       if (heading && titles[target]) heading.textContent = titles[target];
+      if (!skipExternalLoader && window.TGIAdminControl && typeof window.TGIAdminControl.loadPanel === "function") {
+        window.TGIAdminControl.loadPanel(target);
+      }
     }
 
     document.querySelectorAll(".admin-nav").forEach(btn => {

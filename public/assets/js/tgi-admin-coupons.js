@@ -2,9 +2,17 @@
 (() => {
   'use strict';
 
+  let initialized = false;
   function waitForPanel(cb, retries = 80) {
+    if (initialized) return;
     const panel = document.getElementById('admin-panel-promotions_coupons');
-    if (panel && window.TGIAdminControl && window.TGIApi) return cb(panel, window.TGIAdminControl);
+    if (panel && window.TGIAdminControl && window.TGIApi) {
+      initialized = true;
+      return cb(panel, window.TGIAdminControl);
+    }
+    if (retries === 80) {
+      window.addEventListener('tgi:admin-control-ready', () => waitForPanel(cb, 0), { once: true });
+    }
     if (retries <= 0) return;
     setTimeout(() => waitForPanel(cb, retries - 1), 100);
   }

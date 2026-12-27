@@ -1,3 +1,14 @@
+# Changelog
+
+## Version 4.1.0 — Hostinger Reliability, Admin Stability & UX Upgrades
+- **Hostinger & Reverse-Proxy Connectivity**: Unified origin checks (`isOriginAllowedForRequest` in `src/security.js`) across CORS, CSRF mutation verification, and Socket.IO (`src/realtimeHub.js`) with apex ↔ `www.` and default port normalization; added `isHttpsRequest` proxy-aware HTTPS detection in `src/apiRoutes.js`; ordered Socket.IO transports `['polling', 'websocket']`; added `credentials: 'include'` on coupon fallback fetch.
+- **Database Integrity**: Added `migrations/005_missing_foreign_keys_and_indexes.sql` (32 additive foreign keys and indexes across 21 tables) and updated `DATABASE_RELATIONSHIP_REPORT.md`.
+- **Admin Dashboard Stability & First-Login Setup**: Embedded all 18 runtime `<script>` tags directly in `AdminDashboard.html` and `AdminDashboardMobile.html`; served `immutable` `Cache-Control` only for `?v=` versioned JS/CSS in `server.js`; added missing heading titles (`master_crud`, `app_qr_manager`, `file_manager`); added missing-panel fallback UI with Retry/Reload; synchronized 7 admin sub-modules on `tgi:admin-control-ready` with one-time init guards; aligned UI preferences contract and replaced `ADMIN_STAFF` fallback with `ADMISSIONS_OFFICER`; moved desktop `data-i18n` off sidebar `<button>` elements; enabled all 12 sidebar groups open by default; added top **Set Your New Admin Dashboard Password** banner whenever `password_source !== 'DASHBOARD'`.
+- **Public UX Upgrades**: Moved **Cookies & Ad Transparency** banner (`public/assets/js/seo-adsense.js`) to bottom-left on desktop; redesigned **The Grapes Support Desk** (`public/assets/js/tgi-support-widget.js`) with spacious readable layout, draggable header, resizable full-height right-side Aside drawer, full-screen toggle, collapsible quick topics strip, and Hide button docking directly to the left of `#langToggleBtn`.
+- **Documentation & Future Upgrade Prompts**: Added `UPGRADE_AND_DEPLOYMENT_GUIDE.md` and `MASTER_PROMPTS.md`.
+
+---
+
 # Changelog — Version 4.0.0
 
 ## Security, Encryption & SMTP Reliability

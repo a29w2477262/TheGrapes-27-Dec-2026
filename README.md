@@ -31,10 +31,13 @@ npm start
 
 ## Documentation Index
 
+- `UPGRADE_AND_DEPLOYMENT_GUIDE.md` — Production status, Hostinger go-live checklist, safety rules, and Master Prompt
+- `MASTER_PROMPTS.md` — Copy-paste task-specific Master Prompts for future AI upgrades
 - `README-HOSTINGER.md` — Hostinger Business Node.js deployment guide (`thegrapesofficial.com`)
-- `MIGRATION_GUIDE.md` — Additive SQL & JSON schema migrations guide (`migrations/002`–`004`)
+- `DATABASE_RELATIONSHIP_REPORT.md` — Schema relationships and additive FK/index audit
+- `MIGRATION_GUIDE.md` — Additive SQL & JSON schema migrations guide (`migrations/002`–`005`)
 - `BACKUP_RECOVERY_GUIDE.md` — Automated backups, verification, restore, and rollback procedures
 - `ROOT_CAUSE_REPORT.md` — Technical root-cause breakdown of all fixed production bugs
-- `CHANGELOG.md` — Version `4.0.0` engineering changelog
+- `CHANGELOG.md` — Engineering changelog (`4.1.0` & `4.0.0`)
 - `TEST_REPORT.md` — Verification results across automated tests, lint, build, and live HTTP checks
 - `DEPLOYMENT_CHECKLIST.md` — Pre-flight, DNS/SMTP, post-deploy smoke test, and rollback checklist

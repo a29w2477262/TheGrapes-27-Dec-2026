@@ -2,8 +2,16 @@
 (() => {
   'use strict';
 
-  function waitReady(cb, retries = 50) {
-    if (window.TGIAdminControl && window.TGIApi) return cb(window.TGIAdminControl);
+  let initialized = false;
+  function waitReady(cb, retries = 80) {
+    if (initialized) return;
+    if (window.TGIAdminControl && window.TGIApi) {
+      initialized = true;
+      return cb(window.TGIAdminControl);
+    }
+    if (retries === 80) {
+      window.addEventListener('tgi:admin-control-ready', () => waitReady(cb, 0), { once: true });
+    }
     if (retries <= 0) return;
     setTimeout(() => waitReady(cb, retries - 1), 100);
   }

@@ -61,6 +61,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script src="/assets/js/tgi-public-campaigns.js" defer></script>
   <script src="/assets/js/tgi-admin-control-center.js" defer></script>
   <script src="/assets/js/tgi-recruitment-hero-media.js" defer></script>
+  <script src="/assets/js/tgi-realtime.js" defer></script>
+  <script src="/assets/js/tgi-support-widget.js" defer></script>
+  <script src="/assets/js/tgi-admin-file-manager.js" defer></script>
+  <script src="/assets/js/tgi-admin-crud-manager.js" defer></script>
+  <script src="/assets/js/tgi-admin-courses-io.js" defer></script>
+  <script src="/assets/js/tgi-admin-menu-badges.js" defer></script>
+  <script src="/assets/js/tgi-admin-users-crud.js" defer></script>
+  <script src="/assets/js/tgi-admin-course-catalog.js" defer></script>
+  <script src="/assets/js/tgi-admin-coupons.js" defer></script>
+  <script src="/assets/js/tgi-admin-offers-policies.js" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
 
@@ -810,10 +820,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           p.classList.add("hidden");
           p.classList.remove("flex");
         });
+        const fallbackCard = document.getElementById("admin-panel-missing-fallback");
+        if (fallbackCard) {
+          fallbackCard.classList.add("hidden");
+          fallbackCard.classList.remove("flex");
+        }
         const panel = document.getElementById("admin-panel-" + target);
         if (panel) {
           panel.classList.remove("hidden");
           panel.classList.add("flex");
+        } else if (window.TGIAdminControl && typeof window.TGIAdminControl.showMissingPanelFallback === "function") {
+          window.TGIAdminControl.showMissingPanelFallback(target);
+        }
+        if (window.TGIAdminControl && typeof window.TGIAdminControl.loadPanel === "function") {
+          window.TGIAdminControl.loadPanel(target);
         }
       });
     });

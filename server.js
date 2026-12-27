@@ -440,7 +440,11 @@ app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      const hasVersion = Boolean(res.req && res.req.query && res.req.query.v);
+      res.setHeader(
+        'Cache-Control',
+        hasVersion ? 'public, max-age=31536000, immutable' : 'public, max-age=300, must-revalidate'
+      );
     } else if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     }

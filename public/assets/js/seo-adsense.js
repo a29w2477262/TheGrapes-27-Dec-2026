@@ -26,7 +26,7 @@
     const banner = document.createElement('aside');
     banner.id = 'tgiCookieBanner';
     banner.setAttribute('aria-label', 'Cookie and privacy preferences');
-    banner.className = 'fixed bottom-4 inset-x-4 md:left-auto md:right-6 md:max-w-md z-50 bg-white border border-[#E4E2DC] rounded-xl p-4 shadow-lg flex flex-col gap-3 text-sm text-[#18181B]';
+    banner.className = 'fixed bottom-4 inset-x-4 md:left-6 md:right-auto md:max-w-md z-50 bg-white border border-[#E4E2DC] rounded-xl p-4 shadow-lg flex flex-col gap-3 text-sm text-[#18181B]';
 
     const title = document.createElement('div');
     title.className = 'font-semibold text-[#14213D]';

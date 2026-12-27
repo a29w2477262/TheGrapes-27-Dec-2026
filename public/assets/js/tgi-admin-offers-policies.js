@@ -2,9 +2,17 @@
 (() => {
   'use strict';
 
+  let initialized = false;
   function waitForHost(cb, retries = 80) {
+    if (initialized) return;
     const panel = document.getElementById('admin-panel-agents') || document.getElementById('admin-panel-settings');
-    if (panel && window.TGIAdminControl && window.TGIApi) return cb(panel, window.TGIAdminControl);
+    if (panel && window.TGIAdminControl && window.TGIApi) {
+      initialized = true;
+      return cb(panel, window.TGIAdminControl);
+    }
+    if (retries === 80) {
+      window.addEventListener('tgi:admin-control-ready', () => waitForHost(cb, 0), { once: true });
+    }
     if (retries <= 0) return;
     setTimeout(() => waitForHost(cb, retries - 1), 100);
   }

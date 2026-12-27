@@ -40,9 +40,63 @@
     });
   }
 
+  function loadPanel(targetKey) {
+    const loader = PANEL_LOADERS.get(targetKey);
+    if (loader) {
+      return Promise.resolve(loader()).catch((e) => {
+        if (e && e.isForbidden) showToast(e.message, true);
+      });
+    }
+    return Promise.resolve();
+  }
+
+  function showMissingPanelFallback(targetKey, titleOverride) {
+    const main = document.querySelector('main');
+    if (!main) return null;
+    let fb = document.getElementById('admin-panel-missing-fallback');
+    if (!fb) {
+      fb = el('section', 'bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-3');
+      fb.id = 'admin-panel-missing-fallback';
+      const titleEl = el('h2', 'font-title text-title-lg text-light-on-surface', '');
+      titleEl.id = 'admin-panel-missing-title';
+      const bodyEl = el('p', 'text-body-md text-light-on-surface-variant', 'This section is still loading or its module could not be reached. Please reload the dashboard or try again.');
+      const actions = el('div', 'flex flex-wrap gap-2 pt-1');
+      const retryBtn = el('button', 'px-4 py-2 rounded bg-light-primary text-white font-label text-label-sm', 'Retry Section');
+      retryBtn.type = 'button';
+      retryBtn.id = 'admin-panel-missing-retry';
+      retryBtn.addEventListener('click', () => {
+        const key = fb.getAttribute('data-target-key') || '';
+        const panel = document.getElementById(`admin-panel-${key}`);
+        if (panel) {
+          switchAdminTab(key);
+        } else {
+          window.location.reload();
+        }
+      });
+      const reloadBtn = el('button', 'px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container', 'Reload Dashboard');
+      reloadBtn.type = 'button';
+      reloadBtn.addEventListener('click', () => window.location.reload());
+      actions.append(retryBtn, reloadBtn);
+      fb.append(titleEl, bodyEl, actions);
+      main.appendChild(fb);
+    }
+    const def = NEW_ADMIN_TABS.find((t) => t.key === targetKey);
+    const titleEl = document.getElementById('admin-panel-missing-title');
+    if (titleEl) titleEl.textContent = titleOverride || (def ? def.label : String(targetKey || 'Admin Section'));
+    fb.setAttribute('data-target-key', String(targetKey || ''));
+    fb.classList.remove('hidden');
+    fb.classList.add('flex');
+    return fb;
+  }
+
   function switchAdminTab(targetKey, skipLoader = false) {
+    const fb = document.getElementById('admin-panel-missing-fallback');
+    if (fb) {
+      fb.classList.add('hidden');
+      fb.classList.remove('flex');
+    }
     if (!isMobileAdmin && typeof window.activateAdminTab === 'function') {
-      window.activateAdminTab(targetKey);
+      window.activateAdminTab(targetKey, true);
     } else {
       document.querySelectorAll('.admin-nav').forEach((b) => {
         const active = b.getAttribute('data-admin-tab') === targetKey;
@@ -66,7 +120,12 @@
       if (panel) {
         panel.classList.remove('hidden');
         panel.classList.add('flex');
+      } else {
+        showMissingPanelFallback(targetKey);
       }
+      const def = NEW_ADMIN_TABS.find((t) => t.key === targetKey);
+      const heading = document.querySelector('[data-i18n="adminHeading"]');
+      if (heading && def) heading.textContent = def.label;
     }
     // Auto-expand the sidebar group containing the active tab
     const activeBtn = document.querySelector(`button.admin-nav[data-admin-tab="${targetKey}"]`);
@@ -82,12 +141,7 @@
       }
     }
     if (!skipLoader) {
-      const loader = PANEL_LOADERS.get(targetKey);
-      if (loader) {
-        loader().catch((e) => {
-          if (e && e.isForbidden) showToast(e.message, true);
-        });
-      }
+      loadPanel(targetKey);
     }
   }
 
@@ -2000,8 +2054,147 @@
     PANEL_LOADERS.set('rbac_security', load);
   }
 
+  function mountFirstLoginPasswordBanner() {
+    if (document.getElementById('tgiFirstLoginPwBanner')) return;
+    if (!window.TGIApi || typeof window.TGIApi.adminGetProfile !== 'function') return;
+
+    const main = document.querySelector('main');
+    if (!main) return;
+
+    window.TGIApi.adminGetProfile().then((res) => {
+      const data = res && res.data ? res.data : {};
+      const source = String(data.password_source || '');
+      if (!source || source === 'DASHBOARD') return;
+      if (document.getElementById('tgiFirstLoginPwBanner')) return;
+
+      const banner = el('section', 'bg-amber-50 border border-amber-300 rounded-lg p-4 md:p-5 flex flex-col gap-3');
+      banner.id = 'tgiFirstLoginPwBanner';
+
+      const topRow = el('div', 'flex flex-wrap items-start justify-between gap-2');
+      const titleWrap = el('div', 'flex flex-col gap-1');
+      titleWrap.appendChild(el('h2', 'font-title text-[16px] font-bold text-amber-950', 'Set Your New Admin Dashboard Password'));
+      const sourceDesc = source === 'ENV_PASSCODE'
+        ? 'You signed in with the temporary host passcode. Create your own permanent dashboard password for future logins.'
+        : 'Your admin account has not set a personal dashboard password after deployment. Create a new password now to secure this dashboard.';
+      titleWrap.appendChild(el('p', 'text-[13px] text-amber-900', sourceDesc));
+
+      const openProfileBtn = el('button', 'px-3 py-1.5 rounded border border-amber-400 bg-white text-amber-950 text-[12px] font-semibold hover:bg-amber-100', 'Open Full Profile');
+      openProfileBtn.type = 'button';
+      openProfileBtn.addEventListener('click', () => switchAdminTab('profile'));
+      topRow.append(titleWrap, openProfileBtn);
+
+      const form = el('form', 'grid grid-cols-1 md:grid-cols-4 gap-3 items-end');
+      const curInp = inp('px-3 py-2 rounded border border-amber-300 bg-white text-[13px]', {
+        type: 'password',
+        placeholder: source === 'ENV_PASSCODE' ? 'Host passcode' : 'Current password'
+      });
+      curInp.autocomplete = 'current-password';
+      curInp.required = true;
+
+      const newInp = inp('px-3 py-2 rounded border border-amber-300 bg-white text-[13px]', {
+        type: 'password',
+        placeholder: 'At least 6 characters'
+      });
+      newInp.autocomplete = 'new-password';
+      newInp.minLength = 6;
+      newInp.required = true;
+
+      const confInp = inp('px-3 py-2 rounded border border-amber-300 bg-white text-[13px]', {
+        type: 'password',
+        placeholder: 'Re-enter new password'
+      });
+      confInp.autocomplete = 'new-password';
+      confInp.minLength = 6;
+      confInp.required = true;
+
+      const submitBtn = el('button', 'px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold hover:opacity-95', 'Set Admin Password');
+      submitBtn.type = 'submit';
+
+      form.append(
+        labeled('Current Password / Host Passcode', curInp),
+        labeled('New Admin Password', newInp),
+        labeled('Confirm New Password', confInp),
+        submitBtn
+      );
+
+      const bottomRow = el('div', 'flex flex-wrap items-center justify-between gap-2');
+      const showChkWrap = el('label', 'inline-flex items-center gap-2 text-[12px] text-amber-950 cursor-pointer');
+      const showChk = document.createElement('input');
+      showChk.type = 'checkbox';
+      showChk.className = 'rounded';
+      showChk.addEventListener('change', () => {
+        const t = showChk.checked ? 'text' : 'password';
+        curInp.type = t;
+        newInp.type = t;
+        confInp.type = t;
+      });
+      showChkWrap.append(showChk, el('span', '', 'Show passwords'));
+
+      const msgEl = el('p', 'text-[12px] font-semibold text-amber-950 hidden', '');
+      msgEl.id = 'tgiFirstLoginPwMsg';
+      bottomRow.append(showChkWrap, msgEl);
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const curPass = curInp.value;
+        const newPass = newInp.value;
+        const confPass = confInp.value;
+        if (!curPass) {
+          msgEl.textContent = 'Enter your current password or host passcode.';
+          msgEl.className = 'text-[12px] font-semibold text-red-700';
+          return;
+        }
+        if (newPass.length < 6) {
+          msgEl.textContent = 'New password must be at least 6 characters long.';
+          msgEl.className = 'text-[12px] font-semibold text-red-700';
+          return;
+        }
+        if (newPass !== confPass) {
+          msgEl.textContent = 'New password and confirmation do not match.';
+          msgEl.className = 'text-[12px] font-semibold text-red-700';
+          return;
+        }
+        submitBtn.disabled = true;
+        msgEl.textContent = 'Saving new admin password...';
+        msgEl.className = 'text-[12px] font-semibold text-amber-950';
+        try {
+          const out = await window.TGIApi.adminUpdateProfile({
+            current_password: curPass,
+            new_password: newPass,
+            confirm_password: confPass
+          });
+          curInp.value = '';
+          newInp.value = '';
+          confInp.value = '';
+          const passBadge = document.getElementById('admProfPassSourceBadge');
+          if (passBadge && out?.data?.password_source === 'DASHBOARD') {
+            passBadge.textContent = 'Using Dashboard Password';
+            passBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800';
+          }
+          showToast(out?.message || 'Admin password updated successfully.');
+          banner.remove();
+        } catch (err) {
+          msgEl.textContent = (err && err.message) ? err.message : 'Failed to update admin password.';
+          msgEl.className = 'text-[12px] font-semibold text-red-700';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      banner.append(topRow, form, bottomRow);
+      const toast = document.getElementById('wpAdminToast');
+      if (toast && toast.parentElement === main) {
+        toast.insertAdjacentElement('afterend', banner);
+      } else {
+        main.prepend(banner);
+      }
+    }).catch(() => {});
+  }
+
   window.TGIAdminControl = {
     switchAdminTab,
+    loadPanel,
+    showMissingPanelFallback,
     createPanelShell,
     showToast,
     el,
@@ -2023,6 +2216,12 @@
     mountBackupsPanel();
     mountUpdatesPanel();
     mountRbacSecurityPanel();
+    mountFirstLoginPasswordBanner();
+    try {
+      window.dispatchEvent(new CustomEvent('tgi:admin-control-ready', { detail: window.TGIAdminControl }));
+    } catch (_e) {
+      // Ignore environments without CustomEvent
+    }
   }
 
   if (document.readyState === 'loading') {

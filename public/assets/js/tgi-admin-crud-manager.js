@@ -2,8 +2,16 @@
 (() => {
   'use strict';
 
-  function waitForControlCenter(cb, retries = 50) {
-    if (window.TGIAdminControl && window.TGIApi) return cb(window.TGIAdminControl);
+  let initialized = false;
+  function waitForControlCenter(cb, retries = 80) {
+    if (initialized) return;
+    if (window.TGIAdminControl && window.TGIApi) {
+      initialized = true;
+      return cb(window.TGIAdminControl);
+    }
+    if (retries === 80) {
+      window.addEventListener('tgi:admin-control-ready', () => waitForControlCenter(cb, 0), { once: true });
+    }
     if (retries <= 0) return;
     setTimeout(() => waitForControlCenter(cb, retries - 1), 100);
   }
